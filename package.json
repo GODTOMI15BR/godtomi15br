@@ -1,0 +1,15 @@
+{
+  "name": "isekai-neon-frontier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isekai survival futurista pronto para PWA e APK",
+  "scripts": {
+    "build:apk": "npx cap sync android && cd android && ./gradlew assembleDebug",
+    "build:apk:release": "npx cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  }
+}

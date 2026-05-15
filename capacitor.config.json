@@ -1,0 +1,6 @@
+{
+  "appId": "com.isekai.neonfrontier",
+  "appName": "Isekai Neon Frontier",
+  "webDir": ".",
+  "bundledWebRuntime": false
+}

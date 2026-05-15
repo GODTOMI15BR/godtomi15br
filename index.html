@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Isekai Neon Frontier</title>
+  <meta name="theme-color" content="#0a0f1f" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root {
+      --bg0: #070b16;
+      --bg1: #0c1733;
+      --panel: rgba(12, 19, 42, 0.8);
+      --line: #2d4fb0;
+      --line2: #45f4ff;
+      --txt: #eaf3ff;
+      --neon: #4ae8ff;
+      --good: #8bffbb;
+      --warn: #ffd17b;
+      --bad: #ff8fa3;
+      --shadow: 0 0 20px rgba(74, 232, 255, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(92, 90, 255, 0.18), transparent 50%),
+        radial-gradient(900px 400px at 90% 0%, rgba(74, 232, 255, 0.16), transparent 45%),
+        linear-gradient(140deg, var(--bg0), var(--bg1));
+      color: var(--txt);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 12px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 12px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3 { margin: 8px 0; }
+    .subtitle { opacity: .85; font-size: .9rem; }
+
+    label { display: block; margin-top: 7px; font-size: .88rem; }
+    input, select, button {
+      width: 100%; margin-top: 4px; padding: 10px;
+      border-radius: 10px; color: var(--txt);
+      background: #0a1128; border: 1px solid #2e4a95;
+    }
+    button {
+      background: linear-gradient(120deg, #18357a, #2052c8);
+      font-weight: 700; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+
+    .inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pill {
+      border: 1px solid #3454b6;
+      background: rgba(7, 14, 34, 0.9);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: .9rem;
+    }
+
+    .main { display: grid; gap: 12px; }
+    #gameCanvas {
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 1 / 1;
+      border: 1px solid var(--line2);
+      border-radius: 14px;
+      background: #080f23;
+      image-rendering: pixelated;
+      box-shadow: 0 0 26px rgba(69, 244, 255, .2);
+    }
+
+    #log {
+      height: 170px;
+      overflow: auto;
+      border: 1px solid #3259c4;
+      border-radius: 10px;
+      background: rgba(4, 11, 28, 0.9);
+      padding: 8px;
+      font-size: .9rem;
+    }
+    .log-ai { color: var(--neon); }
+    .log-event { color: var(--good); }
+    .log-warn { color: var(--warn); }
+
+    .touch {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .touch button { min-height: 52px; }
+
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 8px; }
+      .stats { grid-template-columns: 1fr; }
+      .touch { display: grid; }
+      #gameCanvas { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="panel">
+      <h1>Isekai Neon Frontier</h1>
+      <div class="subtitle">Futurista + fantasia isekai, otimizado para celular, tablet e desktop</div>
+
+      <h2>Personagem</h2>
+      <label>Nome<input id="name" value="Aventureiro" /></label>
+      <label>Classe
+        <select id="class">
+          <option value="guardian">Guardião de Neon</option>
+          <option value="assassin">Assassino de Fase</option>
+          <option value="summoner">Invocador Astral</option>
+        </select>
+      </label>
+      <div class="inline-2">
+        <label>Cabelo<select id="hair"><option>Prata</option><option>Azul Neon</option><option>Rosa Quantum</option><option>Preto Abissal</option></select></label>
+        <label>Olhos<select id="eyes"><option>Ciano</option><option>Dourado</option><option>Violeta</option><option>Esmeralda</option></select></label>
+      </div>
+      <label>Traje<select id="outfit"><option>Armadura de Nano-Runa</option><option>Manto de Dados Arcanos</option><option>Roupa de Sombra Digital</option></select></label>
+      <button id="startBtn">Iniciar Jornada</button>
+
+      <h3>Status</h3>
+      <div class="stats" id="stats"></div>
+      <h3>Inventário</h3>
+      <div class="stats" id="inv"></div>
+    </section>
+
+    <section class="main">
+      <canvas id="gameCanvas" width="640" height="640"></canvas>
+
+      <div class="panel">
+        <h3>IA Narradora</h3>
+        <div id="log"></div>
+        <small>Teclado: WASD mover, E coletar, Q comer, 1 habilidade.</small>
+      </div>
+
+      <div class="panel touch">
+        <button data-act="up">↑</button>
+        <button data-act="gather">Coletar</button>
+        <button data-act="skill">Skill</button>
+        <button data-act="left">←</button>
+        <button data-act="eat">Comer</button>
+        <button data-act="right">→</button>
+        <button data-act="down">↓</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const TILE = 32, SIZE = 20;
+    const colors = { grass:'#215f35', tree:'#184126', stone:'#5f6876', berry:'#913f6a', water:'#2f4db0' };
+
+    const data = {
+      classData: {
+        guardian: { hp:150, hunger:100, energy:90, skill:'Escudo Prismático' },
+        assassin: { hp:95, hunger:100, energy:130, skill:'Corte de Fase' },
+        summoner: { hp:110, hunger:100, energy:120, skill:'Drone Familiar' },
+      },
+      game: { running:false, world:[], player:null, ticks:0, actions:{ gather:0, walk:0, skill:0, eat:0 } }
+    };
+
+    const logEl = document.getElementById('log');
+    const hairEl = document.getElementById('hair');
+    const eyesEl = document.getElementById('eyes');
+    const outfitEl = document.getElementById('outfit');
+    const startBtnEl = document.getElementById('startBtn');
+
+    const addLog = (msg, type='event') => {
+      const d = document.createElement('div'); d.className = `log-${type}`; d.textContent = msg;
+      logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    const mkWorld = () => {
+      const world = Array.from({length: SIZE}, () => Array.from({length: SIZE}, () => 'grass'));
+      for (let y=0;y<SIZE;y++) for (let x=0;x<SIZE;x++) {
+        const r = Math.random();
+        if (r < .13) world[y][x]='tree'; else if (r < .22) world[y][x]='stone'; else if (r < .28) world[y][x]='berry'; else if (r < .34) world[y][x]='water';
+      }
+      world[10][10] = 'grass';
+      return world;
+    };
+
+    function panels() {
+      const p = data.game.player; if (!p) return;
+      document.getElementById('stats').innerHTML = `<div class='pill'>HP: ${Math.max(0,p.hp)}</div><div class='pill'>Fome: ${Math.max(0,p.hunger)}</div><div class='pill'>Energia: ${Math.max(0,p.energy)}</div><div class='pill'>Classe: ${p.className}</div>`;
+      document.getElementById('inv').innerHTML = `<div class='pill'>Madeira: ${p.inv.wood}</div><div class='pill'>Pedra: ${p.inv.stone}</div><div class='pill'>Comida: ${p.inv.food}</div><div class='pill'>XP: ${p.xp}</div>`;
+    }
+
+    function draw() {
+      const g = data.game;
+      for (let y=0;y<SIZE;y++) for (let x=0;x<SIZE;x++) { ctx.fillStyle = colors[g.world[y][x]]; ctx.fillRect(x*TILE,y*TILE,TILE,TILE); }
+      const p = g.player; if (!p) return;
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x*TILE+16,p.y*TILE+16,10,0,Math.PI*2); ctx.fill();
+    }
+
+    function reactAI() {
+      const a = data.game.actions;
+      const t = a.gather+a.walk+a.skill+a.eat; if (t < 4) return;
+      let style = 'equilibrado';
+      if (a.gather > a.walk && a.gather > a.skill) style = 'coletor techno';
+      if (a.skill > a.gather && a.skill > a.walk) style = 'duelista agressivo';
+      if (a.walk > a.gather && a.walk > a.skill) style = 'explorador dimensional';
+      if (a.eat > 1) style += ' e estrategista da sobrevivência';
+      addLog(`Oráculo IA: ${style}. As linhas de destino do mundo se ajustam ao seu padrão.`, 'ai');
+      data.game.actions = { gather:0, walk:0, skill:0, eat:0 };
+    }
+
+    function tick() {
+      const g = data.game; if (!g.running) return;
+      g.ticks++; const p = g.player;
+      if (g.ticks % 25 === 0) { p.hunger--; p.energy = Math.max(0, p.energy-1); }
+      if (p.hunger <= 0 && g.ticks % 20 === 0) p.hp--;
+      if (p.hp <= 0) { g.running = false; addLog('Você caiu na fronteira digital. Reinicie a jornada.', 'warn'); }
+      if (g.ticks % 150 === 0) reactAI();
+      panels(); draw(); requestAnimationFrame(tick);
+    }
+
+    function start() {
+      const cls = document.getElementById('class').value;
+      const C = data.classData[cls];
+      const name = document.getElementById('name').value.trim() || 'Aventureiro';
+      data.game.world = mkWorld();
+      data.game.player = {
+        name, class: cls,
+        className: cls==='guardian'?'Guardião de Neon':cls==='assassin'?'Assassino de Fase':'Invocador Astral',
+        hp:C.hp, hunger:C.hunger, energy:C.energy,
+        inv:{ wood:0, stone:0, food:2 }, xp:0, x:10, y:10,
+        color: cls==='guardian'?'#71ddff':cls==='assassin'?'#ff8ad6':'#bdff8f',
+        appearance: { hair:hairEl.value, eyes:eyesEl.value, outfit:outfitEl.value }
+      };
+      data.game.ticks=0; data.game.actions={ gather:0, walk:0, skill:0, eat:0 }; data.game.running = true;
+      logEl.innerHTML='';
+      addLog(`${name} emergiu no Isekai Neon como ${data.game.player.className}.`);
+      addLog(`Visual: ${hairEl.value}, olhos ${eyesEl.value}, traje ${outfitEl.value}.`);
+      addLog(`Skill inicial: ${C.skill}`, 'ai');
+      panels(); draw(); tick();
+    }
+
+    function move(dx,dy) {
+      const p = data.game.player; if (!p || !data.game.running) return;
+      const nx = p.x+dx, ny = p.y+dy;
+      if (nx<0||ny<0||nx>=SIZE||ny>=SIZE) return;
+      if (data.game.world[ny][nx] === 'water' && p.class !== 'summoner') return addLog('Água energética bloqueia passagem.', 'warn');
+      p.x=nx; p.y=ny; p.energy=Math.max(0,p.energy-1); data.game.actions.walk++;
+      panels(); draw();
+    }
+
+    function gather(){
+      const p=data.game.player; const t=data.game.world[p.y][p.x];
+      if (t==='tree'){p.inv.wood++; p.xp+=2; data.game.world[p.y][p.x]='grass'; addLog('Madeira coletada.');}
+      else if (t==='stone'){p.inv.stone++; p.xp+=2; data.game.world[p.y][p.x]='grass'; addLog('Pedra coletada.');}
+      else if (t==='berry'){p.inv.food++; p.xp+=1; data.game.world[p.y][p.x]='grass'; addLog('Fruta coletada.');}
+      else addLog('Sem recurso neste tile.', 'warn');
+      data.game.actions.gather++; panels(); draw();
+    }
+
+    function eat(){
+      const p=data.game.player; if (p.inv.food<=0) return addLog('Sem comida.', 'warn');
+      p.inv.food--; p.hunger=Math.min(100,p.hunger+25); p.hp=Math.min(data.classData[p.class].hp,p.hp+8);
+      data.game.actions.eat++; addLog('Você recuperou forças.'); panels();
+    }
+
+    function skill(){
+      const p=data.game.player; if (!p||!data.game.running) return;
+      if (p.class==='guardian'){ p.hp=Math.min(data.classData[p.class].hp,p.hp+20); addLog('Escudo Prismático ativo.', 'ai'); }
+      if (p.class==='assassin'){ move((Math.random()>.5?1:-1)*2,(Math.random()>.5?1:-1)*2); addLog('Corte de Fase executado.', 'ai'); }
+      if (p.class==='summoner'){ p.hunger=Math.min(100,p.hunger+10); p.energy=Math.min(data.classData[p.class].energy,p.energy+15); addLog('Drone Familiar restaurou recursos.', 'ai'); }
+      p.energy=Math.max(0,p.energy-8); p.xp+=3; data.game.actions.skill++; panels(); draw();
+    }
+
+    startBtnEl.addEventListener('click', start);
+    addEventListener('keydown', e => {
+      if (!data.game.running) return;
+      const k=e.key.toLowerCase(); if(k==='w')move(0,-1); if(k==='s')move(0,1); if(k==='a')move(-1,0); if(k==='d')move(1,0);
+      if(k==='e')gather(); if(k==='q')eat(); if(k==='1')skill();
+    });
+
+    document.querySelectorAll('.touch button').forEach(b => b.addEventListener('click', () => {
+      const a=b.dataset.act;
+      if (a==='up') move(0,-1); if (a==='down') move(0,1); if (a==='left') move(-1,0); if (a==='right') move(1,0);
+      if (a==='gather') gather(); if (a==='eat') eat(); if (a==='skill') skill();
+    }));
+
+    start();
+  </script>
+</body>
+</html>
